@@ -1,0 +1,690 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+.gitignore
+package.json
+README.md
+src/controllers/authorController.js
+src/controllers/postController.js
+src/index.js
+src/models/Author.js
+src/models/Post.js
+src/routes/authorRoutes.js
+src/routes/postRoutes.js
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path=".gitignore">
+node_modules/
+.env
+.DS_Store
+*.log
+</file>
+
+<file path="package.json">
+{
+"name": "senati-blog-api",
+"version": "1.0.0",
+"description": "API REST para gestión de blog personal",
+"main": "src/index.js",
+"scripts": {
+"start": "node src/index.js",
+"dev": "nodemon src/index.js"
+},
+"dependencies": {
+"express": "^4.18.2",
+"mongoose": "^7.0.0",
+"dotenv": "^16.0.0",
+"cors": "^2.8.5"
+},
+"devDependencies": {
+"nodemon": "^3.0.0"
+}
+}
+</file>
+
+<file path="README.md">
+# SENATI Blog API
+API REST para gestión de blog personal (autores y artículos).
+
+## Tecnologías
+- Node.js + Express
+- MongoDB + Mongoose
+- REST API
+
+## Instalación
+npm install
+npm run dev
+Variables de entorno (.env)
+text
+PORT=3000
+MONGODB_URI=mongodb://127.0.0.1:27017/senati_blog
+Endpoints
+Autores (/api/authors)
+Método Endpoint Descripción
+GET /api/authors Listar autores
+GET /api/authors/:id Obtener autor
+POST /api/authors Crear autor
+PUT /api/authors/:id Actualizar autor
+DELETE /api/authors/:id Eliminar autor
+Artículos (/api/posts)
+Método Endpoint Descripción
+GET /api/posts Listar artículos
+GET /api/posts/:id Obtener artículo
+GET /api/posts/author/:authorId Artículos por autor
+POST /api/posts Crear artículo
+PUT /api/posts/:id Actualizar artículo
+DELETE /api/posts/:id Eliminar artículo
+Ejemplos de peticiones
+Crear autor
+curl -X POST http://localhost:3000/api/authors \
+-H "Content-Type: application/json" \
+-d '{"name":"Gabriel García Márquez","email":"gabo@email.com","bio":"Escritor
+colombiano"}'
+Crear artículo
+curl -X POST http://localhost:3000/api/posts \
+-H "Content-Type: application/json" \
+-d '{"title":"Cien años de soledad","content":"Análisis de la
+obra...","author":"ID_DEL_AUTOR","tags":["literatura","realismo"]}'
+Autor
+Estudiante SENATI - Desarrollo Fullstack
+
+---
+
+## CÓMO EJECUTAR EL PROYECTO
+
+```bash
+# 1. Entrar a la carpeta del proyecto
+cd senati-blog-api
+
+# 2. Instalar dependencias
+npm install
+
+# 3. Crear archivo .env (copiar el ejemplo de arriba)
+
+# 4. Asegurar que MongoDB está corriendo
+# Windows: net start MongoDB
+# Linux: sudo systemctl start mongod
+
+# 5. Ejecutar en modo desarrollo
+npm run dev
+
+# 6. Ver servidor corriendo
+# Deberías ver:
+# ✅ Conectado a MongoDB
+# Servidor corriendo en http://localhost:3000
+</file>
+
+<file path="src/controllers/authorController.js">
+const Author = require('../models/Author');
+
+// ============ OBTENER TODOS LOS AUTORES ============
+const getAuthors = async (req, res) => {
+    try {
+        const authors = await Author.find().sort({ createdAt: -1 });
+        res.json({
+            success: true,
+            count: authors.length,
+            data: authors
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// ============ OBTENER AUTOR POR ID ============
+const getAuthorById = async (req, res) => {
+    try {
+        const author = await Author.findById(req.params.id);
+
+        if (!author) {
+            return res.status(404).json({
+                success: false,
+                message: 'Autor no encontrado'
+            });
+        }
+
+        res.json({
+            success: true,
+            data: author
+        });
+    } catch (error) {
+        if (error.kind === 'ObjectId') {
+            return res.status(400).json({
+                success: false,
+                message: 'ID de autor inválido'
+            });
+        }
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// ============ CREAR NUEVO AUTOR ============
+const createAuthor = async (req, res) => {
+    try {
+        const { name, email, bio } = req.body;
+
+        // Validación manual
+        if (!name || !email) {
+            return res.status(400).json({
+                success: false,
+                message: 'Los campos name y email son obligatorios'
+            });
+        }
+        const author = await Author.create({ name, email, bio });
+
+        res.status(201).json({
+            success: true,
+            message: 'Autor creado exitosamente',
+            data: author
+        });
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(400).json({
+                success: false,
+                message: 'Ya existe un autor con ese email'
+            });
+        }
+
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// ============ ACTUALIZAR AUTOR ============
+const updateAuthor = async (req, res) => {
+    try {
+        const author = await Author.findByIdAndUpdate(
+            req.params.id,
+            req.body,
+            { new: true, runValidators: true }
+        );
+
+        if (!author) {
+            return res.status(404).json({
+                success: false,
+                message: 'Autor no encontrado'
+            });
+        }
+
+        res.json({
+            success: true,
+            message: 'Autor actualizado correctamente',
+            data: author
+        });
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(400).json({
+                success: false,
+                message: 'Ya existe un autor con ese email'
+            });
+        }
+        res.status(400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// ============ ELIMINAR AUTOR ============
+const deleteAuthor = async (req, res) => {
+    try {
+        const author = await Author.findByIdAndDelete(req.params.id);
+
+        if (!author) {
+            return res.status(404).json({
+                success: false,
+                message: 'Autor no encontrado'
+            });
+        }
+        res.json({
+            success: true,
+            message: 'Autor eliminado correctamente'
+        });
+    } catch (error) {
+        if (error.kind === 'ObjectId') {
+            return res.status(400).json({
+                success: false,
+                message: 'ID de autor inválido'
+            });
+        }
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+module.exports = {
+    getAuthors,
+    getAuthorById,
+    createAuthor,
+    updateAuthor,
+    deleteAuthor
+};
+</file>
+
+<file path="src/controllers/postController.js">
+const Post = require('../models/Post');
+const Author = require('../models/Author');
+
+// ============ OBTENER TODOS LOS ARTÍCULOS ============
+const getPosts = async (req, res) => {
+    try {
+        // Populate trae los datos completos del autor (no solo el ID)
+        const posts = await Post.find()
+            .populate('author', 'name email') // Solo trae nombre y email del autor
+            .sort({ createdAt: -1 });
+
+        res.json({
+            success: true,
+            count: posts.length,
+            data: posts
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+// ============ OBTENER ARTÍCULO POR ID ============
+const getPostById = async (req, res) => {
+    try {
+        const post = await Post.findById(req.params.id)
+            .populate('author', 'name email bio');
+
+        if (!post) {
+            return res.status(404).json({
+                success: false,
+                message: 'Artículo no encontrado'
+            });
+        }
+
+        res.json({
+            success: true,
+            data: post
+        });
+    } catch (error) {
+        if (error.kind === 'ObjectId') {
+            return res.status(400).json({
+                success: false,
+                message: 'ID de artículo inválido'
+            });
+        }
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// ============ OBTENER ARTÍCULOS POR AUTOR ============
+const getPostsByAuthor = async (req, res) => {
+    try {
+        const { authorId } = req.params;
+
+        // Verificar que el autor existe
+        const author = await Author.findById(authorId);
+        if (!author) {
+            return res.status(404).json({
+                success: false,
+                message: 'Autor no encontrado'
+            });
+        }
+
+        const posts = await Post.find({ author: authorId })
+            .populate('author', 'name email')
+            .sort({ createdAt: -1 });
+
+        res.json({
+            success: true,
+            author: { id: author._id, name: author.name },
+            count: posts.length,
+            data: posts
+        });
+    } catch (error) {
+        if (error.kind === 'ObjectId') {
+            return res.status(400).json({
+                success: false,
+                message: 'ID de autor inválido'
+            });
+        }
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// ============ CREAR NUEVO ARTÍCULO ============
+const createPost = async (req, res) => {
+    try {
+        const { title, content, author, tags } = req.body;
+
+        // Validación manual
+        if (!title || !content || !author) {
+            return res.status(400).json({
+                success: false,
+                message: 'Los campos title, content y author son obligatorios'
+            });
+        }
+
+        // Verificar que el autor existe
+        const authorExists = await Author.findById(author);
+        if (!authorExists) {
+            return res.status(404).json({
+                success: false,
+                message: 'El autor especificado no existe'
+            });
+        }
+
+        const post = await Post.create({ title, content, author, tags });
+
+        // Devolver el artículo con los datos del autor
+        const populatedPost = await Post.findById(post._id)
+            .populate('author', 'name email');
+
+        res.status(201).json({
+            success: true,
+            message: 'Artículo creado exitosamente',
+            data: populatedPost
+        });
+    } catch (error) {
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// ============ ACTUALIZAR ARTÍCULO ============
+const updatePost = async (req, res) => {
+    try {
+        const post = await Post.findByIdAndUpdate(
+            req.params.id,
+            req.body,
+            { new: true, runValidators: true }
+        ).populate('author', 'name email');
+        if (!post) {
+            return res.status(404).json({
+                success: false,
+                message: 'Artículo no encontrado'
+            });
+        }
+
+        res.json({
+            success: true,
+            message: 'Artículo actualizado correctamente',
+            data: post
+        });
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// ============ ELIMINAR ARTÍCULO ============
+const deletePost = async (req, res) => {
+    try {
+        const post = await Post.findByIdAndDelete(req.params.id);
+        if (!post) {
+            return res.status(404).json({
+                success: false,
+                message: 'Artículo no encontrado'
+            });
+        }
+
+        res.json({
+            success: true,
+            message: 'Artículo eliminado correctamente'
+        });
+    } catch (error) {
+        if (error.kind === 'ObjectId') {
+            return res.status(400).json({
+                success: false,
+                message: 'ID de artículo inválido'
+            });
+        }
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+module.exports = {
+    getPosts,
+    getPostById,
+    getPostsByAuthor,
+    createPost,
+    updatePost,
+    deletePost
+};
+</file>
+
+<file path="src/index.js">
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+require('dotenv').config();
+
+// Importar rutas
+const authorRoutes = require('./routes/authorRoutes');
+const postRoutes = require('./routes/postRoutes');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// ============ MIDDLEWARES (Reglas del puente) ============
+app.use(cors()); // Permite peticiones de otros dominios
+app.use(express.json()); // Convierte JSON automáticamente
+app.use(express.urlencoded({ extended: true }));
+
+// ============ CONEXIÓN A MONGODB ============
+mongoose.connect(process.env.MONGODB_URI)
+.then(() => console.log('✅ Conectado a MongoDB'))
+.catch(err => console.error('❌ Error conectando a MongoDB:', err.message));
+
+// ============ RUTAS DE BIENVENIDA ============
+app.get('/', (req, res) => {
+res.json({
+name: 'SENATI Blog API',
+version: '1.0.0',
+status: 'online',
+endpoints: {
+authors: '/api/authors',
+posts: '/api/posts'
+}
+});
+});
+
+// ============ RUTAS DE LA API ============
+app.use('/api/authors', authorRoutes);
+app.use('/api/posts', postRoutes);
+
+// ============ MANEJO DE ERRORES 404 ============
+app.use((req, res) => {
+res.status(404).json({
+success: false,
+message: 'Endpoint no encontrado'
+});
+});
+
+// ============ INICIAR SERVIDOR ============
+app.listen(PORT, () => {
+console.log(`�� Servidor corriendo en http://localhost:${PORT}`);
+});
+</file>
+
+<file path="src/models/Author.js">
+const mongoose = require('mongoose');
+
+const authorSchema = new mongoose.Schema({
+name: {
+type: String,
+required: [true, 'El nombre del autor es obligatorio'],
+trim: true,
+minlength: [3, 'El nombre debe tener al menos 3 caracteres']
+},
+email: {
+type: String,
+required: [true, 'El email es obligatorio'],
+unique: true,
+lowercase: true,
+trim: true,
+match: [/^\S+@\S+\.\S+$/, 'Por favor ingresa un email válido']
+},
+bio: {
+type: String,
+maxlength: [500, 'La biografía no puede exceder 500 caracteres'],
+default: ''
+}
+}, {
+timestamps: true // Crea createdAt y updatedAt automáticamente
+});
+
+module.exports = mongoose.model('Author', authorSchema);
+</file>
+
+<file path="src/models/Post.js">
+const mongoose = require('mongoose');
+
+const postSchema = new mongoose.Schema({
+    title: {
+        type: String,
+        required: [true, 'El título es obligatorio'],
+        trim: true,
+        minlength: [5, 'El título debe tener al menos 5 caracteres']
+    },
+    content: {
+        type: String,
+        required: [true, 'El contenido es obligatorio'],
+        minlength: [20, 'El contenido debe tener al menos 20 caracteres']
+    },
+    author: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Author',
+        required: [true, 'El autor es obligatorio']
+    },
+    tags: {
+        type: [String],
+        default: []
+    }
+}, {
+    timestamps: true
+});
+
+// Índice para búsquedas rápidas por título
+postSchema.index({ title: 1 });
+
+module.exports = mongoose.model('Post', postSchema);
+</file>
+
+<file path="src/routes/authorRoutes.js">
+const express = require('express');
+const router = express.Router();
+const {
+getAuthors,
+getAuthorById,
+createAuthor,
+updateAuthor,
+deleteAuthor
+} = require('../controllers/authorController');
+
+// ============ RUTAS REST PARA AUTORES ============
+router.get('/', getAuthors); // GET /api/authors
+router.get('/:id', getAuthorById); // GET /api/authors/:id
+router.post('/', createAuthor); // POST /api/authors
+router.put('/:id', updateAuthor); // PUT /api/authors/:id
+router.delete('/:id', deleteAuthor); // DELETE /api/authors/:id
+
+module.exports = router;
+</file>
+
+<file path="src/routes/postRoutes.js">
+const express = require('express');
+const router = express.Router();
+const {
+    getPosts,
+    getPostById,
+    getPostsByAuthor,
+    createPost,
+    updatePost,
+    deletePost
+} = require('../controllers/postController');
+
+// ============ RUTAS REST PARA ARTÍCULOS ============
+router.get('/', getPosts); // GET /api/posts
+router.get('/:id', getPostById); // GET /api/posts/:id
+router.get('/author/:authorId', getPostsByAuthor); // GET /api/posts/author/:authorId
+router.post('/', createPost); // POST /api/posts
+router.put('/:id', updatePost); // PUT /api/posts/:id
+router.delete('/:id', deletePost); // DELETE /api/posts/:id
+module.exports = router;
+</file>
+
+</files>
